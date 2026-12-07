@@ -2,7 +2,8 @@
 
   <PropertyGroup>
     <OutputType>WinExe</OutputType>
-    <TargetFramework>net10.0-windows</TargetFramework>
+    <TargetFramework>net10.0-windows10.0.19041.0</TargetFramework>
+    <SupportedOSPlatformVersion>10.0.17763.0</SupportedOSPlatformVersion>
     <Nullable>enable</Nullable>
     <UseWindowsForms>true</UseWindowsForms>
     <ImplicitUsings>enable</ImplicitUsings>
@@ -10,7 +11,7 @@
     <ApplicationIcon>app.ico</ApplicationIcon>
     <AssemblyName>TransformTo</AssemblyName>
     <Product>Transform To</Product>
-    <Version>1.1.1</Version>
+    <Version>1.2.0</Version>
     <Authors>pedropablochavez</Authors>
     <Description>Right-click any file and transform it to another format.</Description>
   </PropertyGroup>
@@ -28,6 +29,7 @@
     <PackageReference Include="Lokad.OoxPdf" Version="0.2.0" />
     <PackageReference Include="Magick.NET-Q8-x64" Version="15.0.0" />
     <PackageReference Include="MiniPdf" Version="0.43.2" />
+    <PackageReference Include="PdfPig" Version="0.1.16" />
   </ItemGroup>
 
   <ItemGroup>

@@ -47,7 +47,7 @@ sealed class ConversionJob(IReadOnlyList<string> files, string targetId)
                 continue;
             }
 
-            using var office = engine == Engine.Image ? null : new OfficeConverter(engine);
+            using var office = engine is Engine.Image or Engine.Pdf ? null : new OfficeConverter(engine);
             foreach (var input in group)
             {
                 if (cancel.IsCancellationRequested)
@@ -63,7 +63,9 @@ sealed class ConversionJob(IReadOnlyList<string> files, string targetId)
                         continue;
                     }
                     output = UniqueOutputPath(input, target.Extension);
-                    if (office == null)
+                    if (engine == Engine.Pdf)
+                        PdfToWord.Convert(input, output);
+                    else if (office == null)
                         ImageConverter.Convert(input, output, target);
                     else
                         office.Convert(input, output, target);

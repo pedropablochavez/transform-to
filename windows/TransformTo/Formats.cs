@@ -1,6 +1,6 @@
 namespace TransformTo;
 
-enum Engine { Image, Word, Excel, PowerPoint }
+enum Engine { Image, Word, Excel, PowerPoint, Pdf }
 
 /// <summary>A format a file can be transformed to. Id is what goes on the command line.</summary>
 record TargetFormat(string Id, string Label, string Extension);
@@ -49,6 +49,11 @@ static class Formats
         new("odp", "ODP (OpenDocument)", "odp"),
     ];
 
+    static readonly TargetFormat[] PdfTargets =
+    [
+        new("docx", "DOCX (Word)", "docx"),
+    ];
+
     /// <summary>Input extensions (lowercase, no dot) and the engine that reads them.</summary>
     public static readonly Dictionary<string, Engine> Inputs = new()
     {
@@ -61,6 +66,7 @@ static class Formats
         ["docx"] = Engine.Word, ["doc"] = Engine.Word, ["odt"] = Engine.Word, ["rtf"] = Engine.Word,
         ["xlsx"] = Engine.Excel, ["xls"] = Engine.Excel, ["ods"] = Engine.Excel, ["csv"] = Engine.Excel,
         ["pptx"] = Engine.PowerPoint, ["ppt"] = Engine.PowerPoint, ["odp"] = Engine.PowerPoint,
+        ["pdf"] = Engine.Pdf,
     };
 
     public static TargetFormat[] TargetsFor(Engine engine) => engine switch
@@ -68,6 +74,7 @@ static class Formats
         Engine.Image => ImageTargets,
         Engine.Word => WordTargets,
         Engine.Excel => ExcelTargets,
+        Engine.Pdf => PdfTargets,
         _ => PowerPointTargets,
     };
 
