@@ -331,7 +331,34 @@ sealed class LayoutBuilder(List<PageContent> pages)
 
         foreach (var zone in zones)
             zone.Kind = Classify(zone, page);
+        for (var i = 1; i < zones.Count; i++)
+            if (zones[i].Kind == ZoneKind.Columns)
+                TakeFirstLines(zones[i - 1], zones[i]);
+        zones.RemoveAll(z => z.Bands.Count == 0);
         return zones;
+    }
+
+    /// <summary>
+    /// Columns rarely start at the same height. The lines one has above the others looked like ordinary text on
+    /// their own; they go back to their column, or they would be read before it.
+    /// </summary>
+    static void TakeFirstLines(Zone before, Zone zone)
+    {
+        while (before.Kind == ZoneKind.Flow && before.Bands.Count > 0)
+        {
+            var band = before.Bands[^1];
+            var size = zone.Size;
+            var pieces = Merge(band.Segments);
+            if (before.BandFrames[^1] != null || pieces.Count != 1 || Math.Abs(band.Size - size) > 0.05 * size
+                || band.CoreBottom - zone.Bands[0].CoreTop > size
+                || !zone.Columns.Any(c => pieces[0].L >= c.L - 1 && pieces[0].R <= c.R + 1
+                                          && pieces[0].R - pieces[0].L >= 0.6 * (c.R - c.L)))
+                return;
+            zone.Bands.Insert(0, band);
+            zone.BandFrames.Insert(0, null);
+            before.Bands.RemoveAt(before.Bands.Count - 1);
+            before.BandFrames.RemoveAt(before.BandFrames.Count - 1);
+        }
     }
 
     bool CanJoin(Zone zone, Band band, Frame? frame)
@@ -494,8 +521,10 @@ sealed class LayoutBuilder(List<PageContent> pages)
         double prevLeft = ctx.Left(prev), left = ctx.Left(line);
         if (group.Count == 1)
         {
+            // A numbered paragraph goes on under its text, or under its number when it has no hanging indent.
             if (MarkerTextStart(prev) is double textStart)
-                return Math.Abs(left - (textStart - (prev.Left - prevLeft))) < 0.8 * size;
+                return Math.Abs(left - (textStart - (prev.Left - prevLeft))) < 0.8 * size
+                       || Math.Abs(left - prevLeft) < 0.3 * size;
             return left <= prevLeft + 0.5 * size && left >= prevLeft - 4 * size;
         }
         return Math.Abs(left - ctx.Left(group[1])) < 0.8 * size;
@@ -512,6 +541,7 @@ sealed class LayoutBuilder(List<PageContent> pages)
         var shift = first.Left - ctx.Left(first);
         var markerStart = MarkerTextStart(first) - shift;
         var contLeft = group.Count > 1 ? group.Skip(1).Min(ctx.Left) : markerStart ?? ctx.Left(first);
+        var hanging = markerStart != null && (group.Count == 1 || contLeft > ctx.Left(first) + 0.3 * size);
         var minLeft = group.Min(l => l.Left);
         var a = alignArea;
         var plain = markerStart == null && group.All(l => l.Segments.Count == 1 && !ctx.Beside(l));
@@ -590,7 +620,7 @@ sealed class LayoutBuilder(List<PageContent> pages)
                 {
                     var word = segment[k];
                     if (k > 0)
-                        Add(i == 0 && j == 0 && k == 1 && markerStart != null ? "\t" : " ",
+                        Add(i == 0 && j == 0 && k == 1 && hanging ? "\t" : " ",
                             Style(ctx, word.Glyphs[0], line, background, tracking));
                     foreach (var g in word.Glyphs)
                         Add(g.Text, Style(ctx, g, line, background, tracking));
@@ -911,6 +941,8 @@ sealed class LayoutBuilder(List<PageContent> pages)
                 .Where(p => p.Words.Count > 0).ToList();
             foreach (var part in parts)
             {
+                // Lines of different columns that nearly line up were read as one: each has its own height.
+                part.Baseline = PageReader.Median(part.Words.Select(w => w.Baseline));
                 // Rebuild the segments: a column's line may still have wide gaps (a tab stop) of its own.
                 var words = part.Words.ToList();
                 part.Segments.Clear();
